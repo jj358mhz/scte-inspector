@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SCTE-35 Inspector</title>
+<style>
+  :root { --bg: #0a0a0a; --panel: #161616; --border: #222; --text: #ddd; --muted: #888; --accent: #ec1e79; --good: #0f0; --hint: #7ac; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  h1 { margin: 0; font-size: 18px; color: var(--accent); }
+  h1 span { color: var(--muted); font-weight: normal; font-size: 12px; margin-left: 8px; }
+  #legend-toggle { background: none; border: 1px solid var(--border); color: var(--muted); cursor: pointer; padding: 6px 12px; border-radius: 4px; font-size: 12px; }
+  #legend-toggle:hover { color: var(--text); }
+  main { display: flex; max-width: 1600px; margin: 0 auto; }
+  #inspector { flex: 1; padding: 24px; min-width: 0; }
+  #legend { width: 380px; padding: 24px 24px 24px 0; border-left: 1px solid var(--border); margin-left: 24px; display: none; }
+  #legend.open { display: block; }
+  #legend h3 { margin: 0 0 8px 0; font-size: 13px; color: var(--accent); }
+  #legend p { color: var(--muted); font-size: 11px; margin: 0 0 12px 0; }
+  #legend table { width: 100%; border-collapse: collapse; font-family: monospace; font-size: 11px; }
+  #legend td { padding: 3px 6px; vertical-align: top; border-bottom: 1px solid var(--border); }
+  #legend td.hex { color: var(--accent); width: 50px; white-space: nowrap; }
+  #legend td.name { color: var(--text); width: 130px; }
+  #legend td.desc { color: var(--muted); }
+  #legend tr.active td { background: #1a2a1a; color: var(--good); }
+  .row { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
+  select, textarea, button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 4px; padding: 8px 12px; font-family: monospace; font-size: 13px;
+  }
+  textarea { width: 100%; min-height: 80px; resize: vertical; }
+  button {
+    background: var(--accent); color: #fff; border: none; cursor: pointer;
+    font-weight: 600; padding: 10px 20px;
+  }
+  button:hover { opacity: 0.9; }
+  .output { margin-top: 20px; }
+  .section { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 12px; padding: 12px 16px; }
+  .section h2 { margin: 0 0 8px 0; font-size: 14px; color: var(--good); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  table.parse { width: 100%; border-collapse: collapse; font-family: monospace; font-size: 12px; }
+  table.parse td { padding: 3px 8px; vertical-align: top; }
+  td.k { color: var(--muted); width: 240px; }
+  td.v { color: var(--text); }
+  .timing { color: var(--hint); font-size: 11px; margin-left: 8px; }
+  .error { color: #f66; background: #331; border: 1px solid #660; padding: 12px; border-radius: 4px; font-family: monospace; }
+  details { margin-top: 12px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; padding: 8px 0; }
+  pre { background: #000; border: 1px solid var(--border); padding: 12px; overflow-x: auto; font-size: 11px; border-radius: 4px; }
+  footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 SCTE-35 Inspector <span>v{{ version }}</span></h1>
+  <button id="legend-toggle" onclick="toggleLegend()">📖 Segmentation Types</button>
+</header>
+<main>
+  <div id="inspector">
+    <div class="row">
+      <label>Load example:</label>
+      <select id="examples">
+        <option value="">— select —</option>
+        {% for k, v in examples.items() %}
+        <option value="{{ v.value }}">{{ v.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <textarea id="input" placeholder="Paste SCTE-35 message here (base64 or hex, with or without 0x prefix)"></textarea>
+    <div class="row" style="margin-top: 12px;">
+      <button onclick="parse()">Parse</button>
+      <span id="status" style="color: var(--muted); font-size: 12px;"></span>
+    </div>
+    <div id="output" class="output"></div>
+  </div>
+  <aside id="legend"></aside>
+</main>
+<footer>
+  SCTE-35 Inspector — powered by <a href="https://github.com/futzu/threefive">threefive</a> • timing helpers include Uplynk 48k conversion
+</footer>
+
+<script>
+  let SEG_TYPES = {};
+  let activeSegTypeIds = new Set();
+
+  async function loadLegend() {
+    const res = await fetch('/seg_types');
+    SEG_TYPES = await res.json();
+    let rows = '';
+    for (const [hex, info] of Object.entries(SEG_TYPES)) {
+      rows += `<tr data-type="${hex}"><td class="hex">${hex} (${parseInt(hex, 16)})</td><td class="name">${info.name}</td><td class="desc">${info.description}</td></tr>`;
+    }
+    document.getElementById('legend').innerHTML = `
+      <h3>SCTE-35 Segmentation Type IDs</h3>
+      <p>Highlighted rows are present in the current parse.</p>
+      <table>${rows}</table>
+    `;
+  }
+  loadLegend();
+
+  function toggleLegend() {
+    document.getElementById('legend').classList.toggle('open');
+  }
+
+  document.getElementById('examples').addEventListener('change', (e) => {
+    if (e.target.value) document.getElementById('input').value = e.target.value;
+  });
+
+  function fmt(v) {
+    if (v === null || v === undefined) return '<span style="color:#666">null</span>';
+    if (typeof v === 'boolean') return v ? '<span style="color:#0f0">true</span>' : '<span style="color:#f66">false</span>';
+    return String(v);
+  }
+
+  function timingHtml(t) {
+    if (!t) return '';
+    return `<span class="timing">→ ${t.hms} • 90k: ${t.ticks_90k} • 48k: ${t.ticks_48k}</span>`;
+  }
+
+  function renderSection(title, obj) {
+    let rows = '';
+    for (const [k, v] of Object.entries(obj)) {
+      if (k.endsWith('_timing')) continue;  // rendered as adjunct to its base key
+      const t = obj[k + '_timing'];
+      rows += `<tr><td class="k">${k}</td><td class="v">${fmt(v)}${timingHtml(t)}</td></tr>`;
+    }
+    return `<div class="section"><h2>${title}</h2><table class="parse">${rows}</table></div>`;
+  }
+
+  function collectSegTypeIds(parsed) {
+    activeSegTypeIds.clear();
+    (parsed.descriptors || []).forEach(d => {
+      if (d.segmentation_type_id !== undefined) {
+        const hex = '0x' + d.segmentation_type_id.toString(16).padStart(2, '0');
+        activeSegTypeIds.add(hex);
+      }
+    });
+  }
+
+  function highlightLegend() {
+    document.querySelectorAll('#legend tr').forEach(tr => {
+      tr.classList.toggle('active', activeSegTypeIds.has(tr.dataset.type));
+    });
+  }
+
+  async function parse() {
+    const raw = document.getElementById('input').value;
+    const status = document.getElementById('status');
+    const out = document.getElementById('output');
+    status.textContent = 'Parsing...';
+    out.innerHTML = '';
+
+    try {
+      const res = await fetch('/parse', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message: raw}),
+      });
+      const json = await res.json();
+      if (json.error) {
+        out.innerHTML = `<div class="error">${json.error}</div>`;
+        status.textContent = '';
+        return;
+      }
+      let html = '';
+      const p = json.parsed;
+      if (p.info_section) html += renderSection('📋 Info Section', p.info_section);
+      if (p.command) html += renderSection('⚡ Splice Command — ' + (p.command.name || 'unknown'), p.command);
+      if (p.descriptors && p.descriptors.length) {
+        p.descriptors.forEach((d, i) => {
+          let title = `🏷️ Descriptor ${i+1} — ${d.name || 'unknown'}`;
+          if (d.segmentation_type_id !== undefined) {
+            const hex = '0x' + d.segmentation_type_id.toString(16).padStart(2, '0');
+            const info = SEG_TYPES[hex];
+            if (info) title += ` (${hex} ${info.name})`;
+          }
+          html += renderSection(title, d);
+        });
+      }
+      html += `<details><summary>Raw JSON</summary><pre>${JSON.stringify(p, null, 2)}</pre></details>`;
+      out.innerHTML = html;
+      status.textContent = `✓ Parsed ${json.input_length} chars`;
+      collectSegTypeIds(p);
+      highlightLegend();
+    } catch (e) {
+      out.innerHTML = `<div class="error">Request failed: ${e.message}</div>`;
+      status.textContent = '';
+    }
+  }
+</script>
+</body>
+</html>

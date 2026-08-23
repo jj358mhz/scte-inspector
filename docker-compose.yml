@@ -1,0 +1,38 @@
+# =============================================================================
+# scte-inspector — Portainer-managed stack
+# =============================================================================
+# Deployed from GitHub via Portainer's Git repository poll. Image is built
+# and published by GitHub Actions to ghcr.io on push to main. Fronted by
+# Caddy at scte.telcomjj.com — see caddy/Caddyfile in homelab-utility for
+# the reverse-proxy snippet.
+#
+# Networking:
+#   - Container exposes port 5150 on the internal `auth-net` network only.
+#   - No `ports:` publish — Caddy reaches it by service name.
+# -----------------------------------------------------------------------------
+
+services:
+  scte-inspector:
+    image: ghcr.io/jj358mhz/scte-inspector:latest
+    container_name: scte-inspector
+    restart: unless-stopped
+    expose:
+      - "5150"
+    networks:
+      - auth-net
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5150/healthz',timeout=2).getcode()==200 else 1)"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  auth-net:
+    external: true
