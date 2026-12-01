@@ -41,6 +41,8 @@
   .section h2 { margin: 0 0 8px 0; font-size: 14px; color: var(--good); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
   table.parse { width: 100%; border-collapse: collapse; font-family: monospace; font-size: 12px; }
   table.parse td { padding: 3px 8px; vertical-align: top; }
+  table.parse th { padding: 3px 8px; text-align: left; color: var(--muted); font-weight: normal; border-bottom: 1px solid var(--border); }
+  table.parse table.parse { margin: 2px 0; }
   td.k { color: var(--muted); width: 240px; }
   td.v { color: var(--text); }
   .timing { color: var(--hint); font-size: 11px; margin-left: 8px; }
@@ -108,10 +110,26 @@
     if (e.target.value) document.getElementById('input').value = e.target.value;
   });
 
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
   function fmt(v) {
     if (v === null || v === undefined) return '<span style="color:#666">null</span>';
     if (typeof v === 'boolean') return v ? '<span style="color:#0f0">true</span>' : '<span style="color:#f66">false</span>';
-    return String(v);
+    if (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object' && !Array.isArray(x))) return listTable(v);
+    if (typeof v === 'object') return `<table class="parse">${rowsHtml(v)}</table>`;
+    return esc(v);
+  }
+
+  // Array of objects -> one table, columns = union of keys (timing adjuncts folded into their base column)
+  function listTable(items) {
+    // Flask sorts JSON keys, so pull ordering columns (e.g. slot) to the front
+    const cols = [...new Set(items.flatMap(o => Object.keys(o)))].filter(k => !k.endsWith('_timing'))
+      .sort((a, b) => (b === 'slot') - (a === 'slot'));
+    const head = cols.map(c => `<th>${esc(c)}</th>`).join('');
+    const body = items.map(o => '<tr>' + cols.map(c => `<td class="v">${fmt(o[c])}${timingHtml(o[c + '_timing'])}</td>`).join('') + '</tr>').join('');
+    return `<table class="parse"><tr>${head}</tr>${body}</table>`;
   }
 
   function timingHtml(t) {
@@ -119,14 +137,18 @@
     return `<span class="timing">→ ${t.hms} • 90k: ${t.ticks_90k} • 48k: ${t.ticks_48k}</span>`;
   }
 
-  function renderSection(title, obj) {
+  function rowsHtml(obj) {
     let rows = '';
     for (const [k, v] of Object.entries(obj)) {
       if (k.endsWith('_timing')) continue;  // rendered as adjunct to its base key
       const t = obj[k + '_timing'];
-      rows += `<tr><td class="k">${k}</td><td class="v">${fmt(v)}${timingHtml(t)}</td></tr>`;
+      rows += `<tr><td class="k">${esc(k)}</td><td class="v">${fmt(v)}${timingHtml(t)}</td></tr>`;
     }
-    return `<div class="section"><h2>${title}</h2><table class="parse">${rows}</table></div>`;
+    return rows;
+  }
+
+  function renderSection(title, obj) {
+    return `<div class="section"><h2>${esc(title)}</h2><table class="parse">${rowsHtml(obj)}</table></div>`;
   }
 
   function collectSegTypeIds(parsed) {
@@ -160,7 +182,7 @@
       });
       const json = await res.json();
       if (json.error) {
-        out.innerHTML = `<div class="error">${json.error}</div>`;
+        out.innerHTML = `<div class="error">${esc(json.error)}</div>`;
         status.textContent = '';
         return;
       }
@@ -179,13 +201,13 @@
           html += renderSection(title, d);
         });
       }
-      html += `<details><summary>Raw JSON</summary><pre>${JSON.stringify(p, null, 2)}</pre></details>`;
+      html += `<details><summary>Raw JSON</summary><pre>${esc(JSON.stringify(p, null, 2))}</pre></details>`;
       out.innerHTML = html;
       status.textContent = `✓ Parsed ${json.input_length} chars`;
       collectSegTypeIds(p);
       highlightLegend();
     } catch (e) {
-      out.innerHTML = `<div class="error">Request failed: ${e.message}</div>`;
+      out.innerHTML = `<div class="error">Request failed: ${esc(e.message)}</div>`;
       status.textContent = '';
     }
   }

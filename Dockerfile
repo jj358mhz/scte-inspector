@@ -46,7 +46,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
-COPY --chown=app:app app.py .
+COPY --chown=app:app app.py next_break.py ./
 COPY --chown=app:app templates/ ./templates/
 COPY --chown=app:app static/ ./static/
 

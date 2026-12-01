@@ -14,6 +14,7 @@ Paste-and-inspect web UI for SCTE-35 messages. Decodes base64 or hex payloads, b
 - ⏱️ **Timing helpers** on every PTS and duration: HH:MM:SS + 90 kHz ticks + Uplynk 48 kHz ticks (calculated as `* 8 // 15`)
 - 🏷️ **Segmentation type ID legend** as a toggleable side panel, with live highlighting of types present in the current message
 - 🔎 **Descriptor titles** enriched with hex + human-readable name lookup
+- 📺 **Next-break asset lineup** (POC): decodes asset GUID, name, and duration from `CNNB` MPU entries inside a MID UPID — layout documented in [`next_break.py`](next_break.py)
 - 🧪 **Example payloads** dropdown for quick smoke tests
 - 📦 **Raw JSON fallback** for anything the structured renderer doesn't cover
 - 🐳 **Multi-arch Docker image** (arm64 + amd64) published to GitHub Container Registry

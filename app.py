@@ -3,9 +3,11 @@ from flask import Flask, render_template, request, jsonify
 from threefive import Cue
 import re
 
+import next_break
+
 app = Flask(__name__)
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 
 
 def pts_to_hms(pts_seconds: float) -> str:
@@ -49,7 +51,7 @@ def enrich_pts(seconds: float) -> dict:
 # Fields that hold PTS values in seconds (per threefive)
 PTS_FIELDS = {"pts_time", "pts_adjustment", "pts_time_end", "splice_time"}
 # Duration fields (also in seconds) get the same treatment
-DURATION_FIELDS = {"break_duration", "segmentation_duration", "duration"}
+DURATION_FIELDS = {"break_duration", "segmentation_duration", "duration", "next_break_duration"}
 
 
 def add_timing_adjuncts(parsed: dict) -> dict:
@@ -151,6 +153,7 @@ def parse():
         cue = Cue(cleaned)
         cue.decode()
         data = cue.get()  # returns dict
+        data = next_break.annotate(data)
         data = add_timing_adjuncts(data)
         return jsonify({"ok": True, "parsed": data, "input_length": len(cleaned)})
     except Exception as e:

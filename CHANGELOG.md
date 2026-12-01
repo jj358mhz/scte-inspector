@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-11-30
+
+### Added
+- 📺 Next-break asset lineup decoding (POC): segmentation descriptors whose MID UPID (`0x0D`) carries `CNNB` MPU entries (`0x0C`) gain a readable `next_break_assets` list (slot, asset GUID, name, duration) plus `next_break_duration`, both with timing helpers
+- 🧩 Nested lists and objects (e.g. MID UPIDs, the asset lineup) render as tables instead of `[object Object]`
+
+### Security
+- 🔒 HTML-escape all parsed values, errors, and raw JSON in the UI, since payload strings (e.g. asset names) are untrusted
+
 ## [1.0.0] — 2026-08-23
 
 ### Added
@@ -24,5 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 📓 README with badges (release, build, deploy, container, license) and this changelog
 - 🔒 MIT license
 
-[Unreleased]: https://github.com/jj358mhz/scte-inspector/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/jj358mhz/scte-inspector/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/jj358mhz/scte-inspector/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jj358mhz/scte-inspector/releases/tag/v1.0.0
