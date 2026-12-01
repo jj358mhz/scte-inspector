@@ -7,7 +7,7 @@ import next_break
 
 app = Flask(__name__)
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 
 
 def pts_to_hms(pts_seconds: float) -> str:

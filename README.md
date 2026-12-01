@@ -16,7 +16,7 @@ Paste-and-inspect web UI for SCTE-35 messages. Decodes base64 or hex payloads, b
 - 🔎 **Descriptor titles** enriched with hex + human-readable name lookup
 - 📺 **Next-break asset lineup** (POC): decodes asset GUID, name, and duration from `CNNB` MPU entries inside a MID UPID — layout documented in [`next_break.py`](next_break.py)
 - 🧪 **Example payloads** dropdown for quick smoke tests
-- 📦 **Raw JSON fallback** for anything the structured renderer doesn't cover
+- 📦 **Raw JSON fallback** for anything the structured renderer doesn't cover, with a one-click copy button
 - 🐳 **Multi-arch Docker image** (arm64 + amd64) published to GitHub Container Registry
 
 ## 🚀 Quick start

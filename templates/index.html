@@ -49,6 +49,8 @@
   .error { color: #f66; background: #331; border: 1px solid #660; padding: 12px; border-radius: 4px; font-family: monospace; }
   details { margin-top: 12px; }
   details summary { cursor: pointer; color: var(--muted); font-size: 12px; padding: 8px 0; }
+  .raw-json { position: relative; }
+  .raw-json button.copy { position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 11px; }
   pre { background: #000; border: 1px solid var(--border); padding: 12px; overflow-x: auto; font-size: 11px; border-radius: 4px; }
   footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px; }
   a { color: var(--accent); }
@@ -167,6 +169,24 @@
     });
   }
 
+  let lastRawJson = '';
+
+  async function copyRawJson(btn) {
+    try {
+      await navigator.clipboard.writeText(lastRawJson);
+      btn.textContent = '✓ Copied';
+    } catch (e) {
+      // Clipboard API needs HTTPS or localhost; fall back to selecting the text
+      const range = document.createRange();
+      range.selectNodeContents(btn.nextElementSibling);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      btn.textContent = document.execCommand('copy') ? '✓ Copied' : 'Press Ctrl/⌘+C';
+    }
+    setTimeout(() => { btn.textContent = '📋 Copy'; }, 1500);
+  }
+
   async function parse() {
     const raw = document.getElementById('input').value;
     const status = document.getElementById('status');
@@ -201,7 +221,8 @@
           html += renderSection(title, d);
         });
       }
-      html += `<details><summary>Raw JSON</summary><pre>${esc(JSON.stringify(p, null, 2))}</pre></details>`;
+      lastRawJson = JSON.stringify(p, null, 2);
+      html += `<details><summary>Raw JSON</summary><div class="raw-json"><button class="copy" onclick="copyRawJson(this)">📋 Copy</button><pre>${esc(lastRawJson)}</pre></div></details>`;
       out.innerHTML = html;
       status.textContent = `✓ Parsed ${json.input_length} chars`;
       collectSegTypeIds(p);

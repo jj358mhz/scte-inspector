@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-01
+
+### Added
+- 📋 Copy button on the Raw JSON panel (Clipboard API, with select-and-copy fallback on non-HTTPS hosts)
+
 ## [1.1.0] — 2026-11-30
 
 ### Added
@@ -33,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 📓 README with badges (release, build, deploy, container, license) and this changelog
 - 🔒 MIT license
 
-[Unreleased]: https://github.com/jj358mhz/scte-inspector/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/jj358mhz/scte-inspector/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/jj358mhz/scte-inspector/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jj358mhz/scte-inspector/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jj358mhz/scte-inspector/releases/tag/v1.0.0
