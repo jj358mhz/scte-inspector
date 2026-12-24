@@ -61,9 +61,9 @@ Full CI/CD pipeline:
 
 1. Push to `main` → GitHub Actions builds a multi-arch image
 2. Image published to `ghcr.io/jj358mhz/scte-inspector:latest`
-3. SSH deploy workflow pulls the new image on the target host and redeploys via `docker compose`
+3. The deploy workflow joins the tailnet (Tailscale, ephemeral `tag:ci` node), SSHes to the utility Pi at its tailnet address, pulls the new image and redeploys via `docker compose`. No inbound port is open on the home network.
 
-Managed as a [Portainer](https://www.portainer.io/) Git-backed stack in production, fronted by [Caddy](https://caddyserver.com/) for TLS.
+In production it runs from a clone at `~/git/scte-inspector` on the utility Pi, started with `docker compose` and updated only by the deploy workflow (it isn't a Portainer stack), fronted by [Caddy](https://caddyserver.com/) for TLS.
 
 ## 📄 License
 
